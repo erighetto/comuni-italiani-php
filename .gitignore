@@ -1,4 +1,6 @@
+.DS_Store
 .idea
+.phpunit.result.cache
 .vs
 data.csv
 vendor

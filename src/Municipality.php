@@ -1,67 +1,47 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Wcs\Municipality;
 
 class Municipality
 {
-    /**
-     * @var string|null
-     */
-    protected $name;
+    protected readonly ?string $name;
+
+    protected readonly ?string $otherLanguageName;
+
+    protected readonly ?string $province;
+
+    protected readonly ?string $provinceCode;
 
     /**
-     * @var string|null
-     */
-    protected $otherLanguageName;
-
-    /**
-     * @var string|null
-     */
-    protected $province;
-
-    /**
-     * @var string|null
-     */
-    protected $provinceCode;
-
-    /**
-     * @param array $definition
+     * @param array<string, mixed> $definition
      */
     public function __construct(array $definition)
     {
-        $this->name = $definition['name'];
-        $this->otherLanguageName = $definition['other_language_name'];
-        $this->province = $definition['province'];
-        $this->provinceCode = $definition['province_code'];
+        $this->name = isset($definition['name']) ? (string) $definition['name'] : null;
+        $this->otherLanguageName = isset($definition['other_language_name'])
+            ? (string) $definition['other_language_name']
+            : null;
+        $this->province = isset($definition['province']) ? (string) $definition['province'] : null;
+        $this->provinceCode = isset($definition['province_code']) ? (string) $definition['province_code'] : null;
     }
 
-    /**
-     * @return string|null
-     */
     public function getName(): ?string
     {
         return $this->name;
     }
 
-    /**
-     * @return string|null
-     */
     public function getOtherLanguageName(): ?string
     {
         return $this->otherLanguageName;
     }
 
-    /**
-     * @return string|null
-     */
     public function getProvince(): ?string
     {
         return $this->province;
     }
 
-    /**
-     * @return string|null
-     */
     public function getProvinceCode(): ?string
     {
         return $this->provinceCode;

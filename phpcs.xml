@@ -1,9 +1,12 @@
 <?xml version="1.0"?>
-<ruleset name="Modfied PSR2">
+<ruleset name="Modified PSR12">
 
-    <description>PSR2 excluding line length</description>
+    <description>PSR12 excluding line length</description>
 
-    <rule ref="PSR2"/>
+    <file>src</file>
+    <file>tests</file>
+
+    <rule ref="PSR12"/>
 
     <!-- The following rules should be kept excluded -->
     <rule ref="Generic.Files.LineLength.TooLong">

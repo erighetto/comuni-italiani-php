@@ -1,34 +1,56 @@
 name: comuni-italiani
 
 on:
-   schedule:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
     - cron: '0 1 1 * *'
 
 jobs:
-  build:
+  ci:
     runs-on: ubuntu-latest
     steps:
-
       - name: Checkout repo content
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: json, mbstring
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run quality checks and tests
+        run: composer check
+
+  update:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo content
+        uses: actions/checkout@v4
         with:
           token: ${{ secrets.PAT }}
 
-      - name: Build docker images
+      - name: Build docker image
         run: docker build -t erighetto/comuni-italiani-php:latest .
 
       - name: Update data
-        run: docker run --rm -t -v "${PWD}/data.json:/app/data.json" -v "${PWD}/update_at.txt:/app/update_at.txt" erighetto/comuni-italiani-php php ./bin/minicli update
+        run: docker run --rm -t -v "${PWD}/data.json:/app/data.json" erighetto/comuni-italiani-php php ./bin/minicli update
 
-      - name: Update update_at.txt
+      - name: Commit updated data if changed
         run: |
+          if git diff --quiet data.json; then
+            echo "No changes to data.json, skipping commit."
+            exit 0
+          fi
           date '+%F %H:%M %Z' >| update_at.txt
-
-      - name: Commit files
-        run: |
           git config --local user.email "erighetto[bot]@users.noreply.github.com"
           git config --local user.name "Comuni Italiani PHP Bot"
-          git add -A
-          git commit -m "Update Data (`date '+%F %H:%M %Z'`)" -a
-          git branch -u origin/main
+          git add data.json update_at.txt
+          git commit -m "Update Data ($(date '+%F %H:%M %Z'))"
           git push

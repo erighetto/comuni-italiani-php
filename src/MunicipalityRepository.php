@@ -1,39 +1,59 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Wcs\Municipality;
+
+use JsonException;
 
 class MunicipalityRepository
 {
-    /**
-     * @var Municipality[]
-     */
-    private $definitions;
+    private const LEGACY_KEY_PROVINCE = "Denominazione dell'Unità territoriale sovracomunale (valida a fini statistici)";
 
     /**
-     * @var string|null
+     * @var Municipality[]|null
      */
-    private $definitionPath;
+    private ?array $definitions = null;
 
     /**
-     * @param $definitionPath
+     * @var array<string, Municipality>
      */
-    public function __construct($definitionPath = null)
+    private array $indexByName = [];
+
+    private string $definitionPath;
+
+    public function __construct(?string $definitionPath = null)
     {
-        $this->definitionPath = $definitionPath ?: __DIR__ . '/../';
+        $basePath = ($definitionPath !== null && $definitionPath !== '')
+            ? $definitionPath
+            : __DIR__ . '/..';
+
+        $this->definitionPath = rtrim($basePath, "/\\") . DIRECTORY_SEPARATOR;
     }
 
     /**
-     * @return array
+     * @return array<mixed>
      */
     protected function loadDefinitions(): array
     {
         $filename = $this->definitionPath . 'data.json';
 
-        if ($rawDefinition = @file_get_contents($filename)) {
-            return json_decode($rawDefinition, true);
+        if (!is_file($filename) || !is_readable($filename)) {
+            return [];
         }
 
-        return [];
+        $rawDefinition = file_get_contents($filename);
+        if ($rawDefinition === false || $rawDefinition === '') {
+            return [];
+        }
+
+        try {
+            $decoded = json_decode($rawDefinition, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     /**
@@ -41,47 +61,69 @@ class MunicipalityRepository
      */
     public function getAll(): array
     {
-        if (isset($this->definitions)) {
+        if ($this->definitions !== null) {
             return $this->definitions;
         }
 
+        $this->definitions = [];
+        $this->indexByName = [];
+
         foreach ($this->loadDefinitions() as $definition) {
-            $keys = array_map(function ($v) {
-                return str_replace("\n", "", $v);
-            }, array_keys($definition));
-            $values = array_values($definition);
-            $this->definitions[] = $this->createMunicipalityFromDefinitions(array_combine($keys, $values));
+            if (!is_array($definition)) {
+                continue;
+            }
+
+            $municipality = $this->createMunicipalityFromDefinitions(
+                $this->normalizeDefinitionKeys($definition)
+            );
+
+            $this->definitions[] = $municipality;
+
+            $name = $municipality->getName();
+            if ($name !== null && $name !== '') {
+                $this->indexByName[mb_strtolower($name, 'UTF-8')] = $municipality;
+            }
         }
 
         return $this->definitions;
     }
 
-    /**
-     * @param string $name
-     * @return Municipality|null
-     */
     public function getSingle(string $name): ?Municipality
     {
-        foreach ($this->getAll() as $definition) {
-            if (strtolower($name) == strtolower($definition->getName())) {
-                return $definition;
-            }
-        }
+        $this->getAll();
 
-        return null;
+        return $this->indexByName[mb_strtolower($name, 'UTF-8')] ?? null;
     }
 
     /**
-     * @param $definition
-     * @return Municipality
+     * @param array<string, mixed> $definition
      */
-    protected function createMunicipalityFromDefinitions($definition): Municipality
+    protected function createMunicipalityFromDefinitions(array $definition): Municipality
     {
+        if (array_key_exists('name', $definition)) {
+            return new Municipality($definition);
+        }
+
         return new Municipality([
-            'name' => $definition['Denominazione in italiano'],
-            'other_language_name' => $definition['Denominazione altra lingua'],
-            'province' => $definition['Denominazione dell\'Unità territoriale sovracomunale (valida a fini statistici)'],
-            'province_code' => $definition['Sigla automobilistica'],
+            'name' => $definition['Denominazione in italiano'] ?? null,
+            'other_language_name' => $definition['Denominazione altra lingua'] ?? null,
+            'province' => $definition[self::LEGACY_KEY_PROVINCE] ?? null,
+            'province_code' => $definition['Sigla automobilistica'] ?? null,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $definition
+     * @return array<string, mixed>
+     */
+    private function normalizeDefinitionKeys(array $definition): array
+    {
+        $normalized = [];
+        foreach ($definition as $key => $value) {
+            $cleanKey = str_replace(["\r", "\n"], '', (string) $key);
+            $normalized[$cleanKey] = $value;
+        }
+
+        return $normalized;
     }
 }
