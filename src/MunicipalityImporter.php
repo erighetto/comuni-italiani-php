@@ -31,8 +31,13 @@ class MunicipalityImporter
             throw new RuntimeException(sprintf('Unable to download CSV from "%s".', $sourceUrl));
         }
 
+        return $this->normalizeEncoding($data);
+    }
+
+    public function normalizeEncoding(string $data): string
+    {
         if (!mb_check_encoding($data, 'UTF-8')) {
-            $data = mb_convert_encoding($data, 'UTF-8', 'ISO-8859-1');
+            $data = mb_convert_encoding($data, 'UTF-8', 'Windows-1252');
         }
 
         return $this->stripUtf8Bom($data);

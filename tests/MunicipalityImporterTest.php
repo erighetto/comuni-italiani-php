@@ -63,6 +63,14 @@ class MunicipalityImporterTest extends TestCase
         ], $decoded);
     }
 
+    public function testNormalizesWindows1252EncodingToUtf8(): void
+    {
+        $importer = new MunicipalityImporter();
+        $windows1252 = "Devin Nabre\x9eina;\x8ateverjan";
+
+        $this->assertSame('Devin Nabrežina;Števerjan', $importer->normalizeEncoding($windows1252));
+    }
+
     public function testThrowsWhenCsvFileDoesNotExist(): void
     {
         $importer = new MunicipalityImporter();

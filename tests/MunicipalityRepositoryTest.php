@@ -42,6 +42,14 @@ class MunicipalityRepositoryTest extends TestCase
         $this->assertSame('Agliè', $aglie->getName());
         $this->assertSame('TO', $aglie->getProvinceCode());
         $this->assertSame('Piemonte', $aglie->getRegion());
+
+        $duino = $repository->getSingle('Duino Aurisina');
+        $this->assertNotNull($duino);
+        $this->assertSame('Devin Nabrežina', $duino->getOtherLanguageName());
+
+        $sanFloriano = $repository->getSingle('San Floriano del Collio');
+        $this->assertNotNull($sanFloriano);
+        $this->assertSame('Števerjan', $sanFloriano->getOtherLanguageName());
     }
 
     public function testHandlesHomonymousMunicipalitiesByNameAndProvinceCode(): void
