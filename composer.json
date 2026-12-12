@@ -2,6 +2,7 @@
     "name": "erighetto/comuni-italiani-php",
     "description": "Repository PHP dei comuni italiani basato sui dati ufficiali ISTAT",
     "type": "library",
+    "license": "MIT",
     "require": {
         "php": "^8.2",
         "ext-json": "*",
