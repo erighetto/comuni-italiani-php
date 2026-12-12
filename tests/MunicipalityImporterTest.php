@@ -34,10 +34,10 @@ class MunicipalityImporterTest extends TestCase
     {
         $csvPath = $this->tempDir . '/sample.csv';
         $csvContent = "\xEF\xBB\xBF"
-            . "Codice Regione;\"Denominazione in italiano\";\"Denominazione altra lingua\";\"Denominazione dell'Unità territoriale sovracomunale \n(valida a fini statistici)\";Sigla automobilistica\n"
-            . "01;Agliè;;Torino;TO\n"
+            . "Codice Regione;\"Denominazione in italiano\";\"Denominazione altra lingua\";Denominazione Regione;\"Denominazione dell'Unità territoriale sovracomunale \n(valida a fini statistici)\";Sigla automobilistica\n"
+            . "01;Agliè;;Piemonte;Torino;TO\n"
             . "\n"
-            . "04;Bolzano;Bozen;Bolzano;BZ\n";
+            . "04;Bolzano;Bozen;Trentino-Alto Adige/Südtirol;Bolzano;BZ\n";
 
         file_put_contents($csvPath, $csvContent);
 
@@ -51,12 +51,14 @@ class MunicipalityImporterTest extends TestCase
                 'other_language_name' => '',
                 'province' => 'Torino',
                 'province_code' => 'TO',
+                'region' => 'Piemonte',
             ],
             [
                 'name' => 'Bolzano',
                 'other_language_name' => 'Bozen',
                 'province' => 'Bolzano',
                 'province_code' => 'BZ',
+                'region' => 'Trentino-Alto Adige/Südtirol',
             ],
         ], $decoded);
     }

@@ -14,6 +14,8 @@ class Municipality
 
     protected readonly ?string $provinceCode;
 
+    protected readonly ?string $region;
+
     /**
      * @param array<string, mixed> $definition
      */
@@ -25,6 +27,7 @@ class Municipality
             : null;
         $this->province = isset($definition['province']) ? (string) $definition['province'] : null;
         $this->provinceCode = isset($definition['province_code']) ? (string) $definition['province_code'] : null;
+        $this->region = isset($definition['region']) ? (string) $definition['region'] : null;
     }
 
     public function getName(): ?string
@@ -45,5 +48,10 @@ class Municipality
     public function getProvinceCode(): ?string
     {
         return $this->provinceCode;
+    }
+
+    public function getRegion(): ?string
+    {
+        return $this->region;
     }
 }

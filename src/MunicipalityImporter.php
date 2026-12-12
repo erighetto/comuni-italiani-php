@@ -15,6 +15,7 @@ class MunicipalityImporter
     private const KEY_OTHER_LANGUAGE_NAME = 'Denominazione altra lingua';
     private const KEY_PROVINCE = "Denominazione dell'Unità territoriale sovracomunale (valida a fini statistici)";
     private const KEY_PROVINCE_CODE = 'Sigla automobilistica';
+    private const KEY_REGION = 'Denominazione Regione';
 
     public function downloadCsv(string $sourceUrl = self::DEFAULT_SOURCE_URL): string
     {
@@ -79,6 +80,7 @@ class MunicipalityImporter
                     'other_language_name' => $combined[self::KEY_OTHER_LANGUAGE_NAME] ?? null,
                     'province' => $combined[self::KEY_PROVINCE] ?? null,
                     'province_code' => $combined[self::KEY_PROVINCE_CODE] ?? null,
+                    'region' => $combined[self::KEY_REGION] ?? null,
                 ];
             }
 

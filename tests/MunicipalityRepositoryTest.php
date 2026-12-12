@@ -41,6 +41,28 @@ class MunicipalityRepositoryTest extends TestCase
         $this->assertNotNull($aglie);
         $this->assertSame('Agliè', $aglie->getName());
         $this->assertSame('TO', $aglie->getProvinceCode());
+        $this->assertSame('Piemonte', $aglie->getRegion());
+    }
+
+    public function testHandlesHomonymousMunicipalitiesByNameAndProvinceCode(): void
+    {
+        $repository = new MunicipalityRepository();
+
+        $castroMatches = $repository->getByName('castro');
+        $this->assertCount(2, $castroMatches);
+
+        $castroBg = $repository->getSingle('Castro', 'bg');
+        $this->assertNotNull($castroBg);
+        $this->assertSame('BG', $castroBg->getProvinceCode());
+        $this->assertSame('Lombardia', $castroBg->getRegion());
+
+        $castroLe = $repository->getSingle('Castro', 'LE');
+        $this->assertNotNull($castroLe);
+        $this->assertSame('LE', $castroLe->getProvinceCode());
+        $this->assertSame('Puglia', $castroLe->getRegion());
+
+        $this->assertNull($repository->getSingle('Castro', 'MI'));
+        $this->assertSame([], $repository->getByName('ComuneInesistente'));
     }
 
     public function testLoadsNormalizedJsonWithoutTrailingSlashInPath(): void
@@ -51,6 +73,7 @@ class MunicipalityRepositoryTest extends TestCase
                 'other_language_name' => '',
                 'province' => 'Forlì-Cesena',
                 'province_code' => 'FC',
+                'region' => 'Emilia-Romagna',
             ],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -63,6 +86,7 @@ class MunicipalityRepositoryTest extends TestCase
         $this->assertSame('Forlì', $found->getName());
         $this->assertSame('Forlì-Cesena', $found->getProvince());
         $this->assertSame('FC', $found->getProvinceCode());
+        $this->assertSame('Emilia-Romagna', $found->getRegion());
         $this->assertNull($repository->getSingle('NonExistent'));
     }
 
@@ -74,6 +98,7 @@ class MunicipalityRepositoryTest extends TestCase
                 'Denominazione altra lingua' => 'Bozen',
                 "Denominazione dell'Unità territoriale sovracomunale \n(valida a fini statistici)" => 'Bolzano',
                 'Sigla automobilistica' => 'BZ',
+                'Denominazione Regione' => 'Trentino-Alto Adige/Südtirol',
             ],
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 
@@ -84,6 +109,7 @@ class MunicipalityRepositoryTest extends TestCase
         $this->assertSame('Bolzano', $bolzano->getName());
         $this->assertSame('Bozen', $bolzano->getOtherLanguageName());
         $this->assertSame('BZ', $bolzano->getProvinceCode());
+        $this->assertSame('Trentino-Alto Adige/Südtirol', $bolzano->getRegion());
     }
 
     public function testReturnsEmptyArrayWhenFileIsMissing(): void

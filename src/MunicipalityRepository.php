@@ -16,7 +16,7 @@ class MunicipalityRepository
     private ?array $definitions = null;
 
     /**
-     * @var array<string, Municipality>
+     * @var array<string, Municipality[]>
      */
     private array $indexByName = [];
 
@@ -81,18 +81,43 @@ class MunicipalityRepository
 
             $name = $municipality->getName();
             if ($name !== null && $name !== '') {
-                $this->indexByName[mb_strtolower($name, 'UTF-8')] = $municipality;
+                $this->indexByName[mb_strtolower($name, 'UTF-8')][] = $municipality;
             }
         }
 
         return $this->definitions;
     }
 
-    public function getSingle(string $name): ?Municipality
+    /**
+     * @return Municipality[]
+     */
+    public function getByName(string $name): array
     {
         $this->getAll();
 
-        return $this->indexByName[mb_strtolower($name, 'UTF-8')] ?? null;
+        return $this->indexByName[mb_strtolower($name, 'UTF-8')] ?? [];
+    }
+
+    public function getSingle(string $name, ?string $provinceCode = null): ?Municipality
+    {
+        $matches = $this->getByName($name);
+        if ($matches === []) {
+            return null;
+        }
+
+        if ($provinceCode === null || $provinceCode === '') {
+            return $matches[0];
+        }
+
+        $targetProvinceCode = mb_strtolower($provinceCode, 'UTF-8');
+        foreach ($matches as $municipality) {
+            $code = $municipality->getProvinceCode();
+            if ($code !== null && mb_strtolower($code, 'UTF-8') === $targetProvinceCode) {
+                return $municipality;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -109,6 +134,7 @@ class MunicipalityRepository
             'other_language_name' => $definition['Denominazione altra lingua'] ?? null,
             'province' => $definition[self::LEGACY_KEY_PROVINCE] ?? null,
             'province_code' => $definition['Sigla automobilistica'] ?? null,
+            'region' => $definition['Denominazione Regione'] ?? null,
         ]);
     }
 
