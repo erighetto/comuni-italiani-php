@@ -50,6 +50,15 @@ class MunicipalityRepositoryTest extends TestCase
         $sanFloriano = $repository->getSingle('San Floriano del Collio');
         $this->assertNotNull($sanFloriano);
         $this->assertSame('Števerjan', $sanFloriano->getOtherLanguageName());
+
+        $savogna = $repository->getSingle("Savogna d'Isonzo");
+        $this->assertNotNull($savogna);
+        $this->assertSame('Sovodnje ob Soči', $savogna->getOtherLanguageName());
+
+        $olbia = $repository->getSingle('Olbia');
+        $this->assertNotNull($olbia);
+        $this->assertSame('Gallura Nord-Est Sardegna', $olbia->getProvince());
+        $this->assertSame('OT', $olbia->getProvinceCode());
     }
 
     public function testHandlesHomonymousMunicipalitiesByNameAndProvinceCode(): void

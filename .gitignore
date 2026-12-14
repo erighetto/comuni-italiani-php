@@ -3,4 +3,5 @@
 .phpunit.result.cache
 .vs
 data.csv
+data.xlsx
 vendor

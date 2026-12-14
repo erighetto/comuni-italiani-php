@@ -7,6 +7,7 @@ namespace Wcs\Municipality\Tests;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Wcs\Municipality\MunicipalityImporter;
+use ZipArchive;
 
 class MunicipalityImporterTest extends TestCase
 {
@@ -30,66 +31,140 @@ class MunicipalityImporterTest extends TestCase
         }
     }
 
-    public function testConvertsCsvWithMultilineHeadersAndBomToCompactJson(): void
+    public function testConvertsXlsxWithSharedStringsAndSortsAscending(): void
     {
-        $csvPath = $this->tempDir . '/sample.csv';
-        $csvContent = "\xEF\xBB\xBF"
-            . "Codice Regione;\"Denominazione in italiano\";\"Denominazione altra lingua\";Denominazione Regione;\"Denominazione dell'Unità territoriale sovracomunale \n(valida a fini statistici)\";Sigla automobilistica\n"
-            . "01;Agliè;;Piemonte;Torino;TO\n"
-            . "\n"
-            . "04;Bolzano;Bozen;Trentino-Alto Adige/Südtirol;Bolzano;BZ\n";
+        $xlsxPath = $this->tempDir . '/sample.xlsx';
+        $sharedStrings = [
+            'Denominazione in italiano',
+            'Denominazione altra lingua',
+            'Denominazione Regione',
+            "Denominazione dell'Unità territoriale sovracomunale \n(valida a fini statistici)",
+            'Sigla automobilistica',
+            'Zuglio',
+            '',
+            'Friuli-Venezia Giulia',
+            'Udine',
+            'UD',
+            'Castro',
+            'Puglia',
+            'Lecce',
+            'LE',
+            'Lombardia',
+            'Bergamo',
+            'BG',
+            "Savogna d'Isonzo",
+            'Sovodnje ob Soči',
+            'Gorizia',
+            'GO',
+        ];
 
-        file_put_contents($csvPath, $csvContent);
+        $sharedStringsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+        foreach ($sharedStrings as $str) {
+            $sharedStringsXml .= '<si><t>' . htmlspecialchars($str, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</t></si>';
+        }
+        $sharedStringsXml .= '</sst>';
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+            . '<row r="1">'
+            . '<c r="A1" t="s"><v>0</v></c>'
+            . '<c r="B1" t="s"><v>1</v></c>'
+            . '<c r="C1" t="s"><v>2</v></c>'
+            . '<c r="D1" t="s"><v>3</v></c>'
+            . '<c r="E1" t="s"><v>4</v></c>'
+            . '</row>'
+            . '<row r="2">'
+            . '<c r="A2" t="s"><v>5</v></c>'
+            . '<c r="B2" t="s"><v>6</v></c>'
+            . '<c r="C2" t="s"><v>7</v></c>'
+            . '<c r="D2" t="s"><v>8</v></c>'
+            . '<c r="E2" t="s"><v>9</v></c>'
+            . '</row>'
+            . '<row r="3">'
+            . '<c r="A3" t="s"><v>10</v></c>'
+            . '<c r="B3" t="s"><v>6</v></c>'
+            . '<c r="C3" t="s"><v>11</v></c>'
+            . '<c r="D3" t="s"><v>12</v></c>'
+            . '<c r="E3" t="s"><v>13</v></c>'
+            . '</row>'
+            . '<row r="4">'
+            . '<c r="A4" t="s"><v>10</v></c>'
+            . '<c r="B4" t="s"><v>6</v></c>'
+            . '<c r="C4" t="s"><v>14</v></c>'
+            . '<c r="D4" t="s"><v>15</v></c>'
+            . '<c r="E4" t="s"><v>16</v></c>'
+            . '</row>'
+            . '<row r="5">'
+            . '<c r="A5" t="s"><v>17</v></c>'
+            . '<c r="B5" t="s"><v>18</v></c>'
+            . '<c r="C5" t="s"><v>7</v></c>'
+            . '<c r="D5" t="s"><v>19</v></c>'
+            . '<c r="E5" t="s"><v>20</v></c>'
+            . '</row>'
+            . '</sheetData></worksheet>';
+
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($xlsxPath, ZipArchive::CREATE | ZipArchive::OVERWRITE));
+        $zip->addFromString('xl/sharedStrings.xml', $sharedStringsXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        $zip->close();
 
         $importer = new MunicipalityImporter();
-        $json = $importer->csvToJson($csvPath);
+        $json = $importer->xlsxToJson($xlsxPath);
         $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 
         $this->assertSame([
             [
-                'name' => 'Agliè',
+                'name' => 'Castro',
                 'other_language_name' => '',
-                'province' => 'Torino',
-                'province_code' => 'TO',
-                'region' => 'Piemonte',
+                'province' => 'Bergamo',
+                'province_code' => 'BG',
+                'region' => 'Lombardia',
             ],
             [
-                'name' => 'Bolzano',
-                'other_language_name' => 'Bozen',
-                'province' => 'Bolzano',
-                'province_code' => 'BZ',
-                'region' => 'Trentino-Alto Adige/Südtirol',
+                'name' => 'Castro',
+                'other_language_name' => '',
+                'province' => 'Lecce',
+                'province_code' => 'LE',
+                'region' => 'Puglia',
+            ],
+            [
+                'name' => "Savogna d'Isonzo",
+                'other_language_name' => 'Sovodnje ob Soči',
+                'province' => 'Gorizia',
+                'province_code' => 'GO',
+                'region' => 'Friuli-Venezia Giulia',
+            ],
+            [
+                'name' => 'Zuglio',
+                'other_language_name' => '',
+                'province' => 'Udine',
+                'province_code' => 'UD',
+                'region' => 'Friuli-Venezia Giulia',
             ],
         ], $decoded);
     }
 
-    public function testNormalizesWindows1252EncodingToUtf8(): void
-    {
-        $importer = new MunicipalityImporter();
-        $windows1252 = "Devin Nabre\x9eina;\x8ateverjan";
-
-        $this->assertSame('Devin Nabrežina;Števerjan', $importer->normalizeEncoding($windows1252));
-    }
-
-    public function testThrowsWhenCsvFileDoesNotExist(): void
+    public function testThrowsWhenXlsxFileDoesNotExist(): void
     {
         $importer = new MunicipalityImporter();
 
         $this->expectException(RuntimeException::class);
-        $importer->csvToArray($this->tempDir . '/missing.csv');
+        $importer->xlsxToArray($this->tempDir . '/missing.xlsx');
     }
 
-    public function testThrowsWhenRowColumnCountMismatchesHeader(): void
+    public function testThrowsWhenWorksheetIsMissingFromArchive(): void
     {
-        $csvPath = $this->tempDir . '/malformed.csv';
-        file_put_contents(
-            $csvPath,
-            "Denominazione in italiano;Sigla automobilistica\nRoma\n"
-        );
+        $xlsxPath = $this->tempDir . '/empty.xlsx';
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($xlsxPath, ZipArchive::CREATE | ZipArchive::OVERWRITE));
+        $zip->addFromString('dummy.txt', 'hello');
+        $zip->close();
 
         $importer = new MunicipalityImporter();
 
         $this->expectException(RuntimeException::class);
-        $importer->csvToArray($csvPath);
+        $importer->xlsxToArray($xlsxPath);
     }
 }

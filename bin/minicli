@@ -21,21 +21,21 @@ $input = new CommandCall($argv);
 
 $app->registerCommand('update', function () use ($app): int {
     $importer = new MunicipalityImporter();
-    $fileCsv = APP_ROOT . '/data.csv';
+    $fileXlsx = APP_ROOT . '/data.xlsx';
     $fileJson = APP_ROOT . '/data.json';
 
     $app->newline();
-    $app->info('Downloading csv file.');
+    $app->info('Downloading xlsx file.');
 
     try {
-        $csvContent = $importer->downloadCsv();
-        if (file_put_contents($fileCsv, $csvContent) === false) {
-            throw new RuntimeException(sprintf('Unable to write CSV file "%s".', $fileCsv));
+        $xlsxContent = $importer->downloadXlsx();
+        if (file_put_contents($fileXlsx, $xlsxContent) === false) {
+            throw new RuntimeException(sprintf('Unable to write XLSX file "%s".', $fileXlsx));
         }
 
-        $app->info('Converting csv to json.');
+        $app->info('Converting xlsx to json.');
 
-        $json = $importer->csvToJson($fileCsv);
+        $json = $importer->xlsxToJson($fileXlsx);
         if (file_put_contents($fileJson, $json) === false) {
             throw new RuntimeException(sprintf('Unable to write JSON file "%s".', $fileJson));
         }

@@ -8,6 +8,9 @@
         "ext-json": "*",
         "ext-mbstring": "*"
     },
+    "suggest": {
+        "ext-zip": "Required to run MunicipalityImporter on ISTAT XLSX files"
+    },
     "require-dev": {
         "minicli/minicli": "^4.2",
         "phpstan/phpstan": "^2.0",

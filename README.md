@@ -1,7 +1,7 @@
 # Comuni italiani
 
-Converte la lista dei comuni https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.csv
-da CSV a una collection di oggetti [Municipality](./src/Municipality.php).
+Converte la lista dei comuni https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.xlsx
+da XLSX a una collection di oggetti [Municipality](./src/Municipality.php).
 
 ## Usage
 Includi la libreria con Composer:
